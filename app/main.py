@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.staticfiles import StaticFiles
 
 from app.api.router import api_router
@@ -34,6 +34,10 @@ def create_app() -> FastAPI:
             "docs": "/docs",
             "health": "/api/v1/health",
         }
+
+    @application.head("/", include_in_schema=False)
+    def root_head() -> Response:
+        return Response(status_code=200)
 
     return application
 
