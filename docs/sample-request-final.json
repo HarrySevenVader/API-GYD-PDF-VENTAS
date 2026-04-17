@@ -1,0 +1,48 @@
+{
+  "id_venta": "VENTA-FINAL-001",
+  "output_filename": "documento_final.pdf",
+  "orden_visual": "002206",
+  "fecha_venta": "16/04/2026",
+  "metodo_entrega": "Retiro en tienda",
+  "ID_Cliente": "CL-101",
+  "nombre": "Juan Perez",
+  "rut": "11.111.111-1",
+  "telefono": "+56912345678",
+  "calle_nro": "Alameda 1234",
+  "Region": "Metropolitana",
+  "Comuna": "Santiago",
+  "contacto_despacho": "Juan Perez",
+  "rut_despacho": "11.111.111-1",
+  "telef_despacho": "+56912345678",
+  "email_despacho": "juan@correo.cl",
+  "observaciones": "Listo para retiro en 24h",
+  "total_final": "84990",
+  "items": [
+    {
+      "descripcion": "Lente monofocal",
+      "cantidad": 1,
+      "precio_unitario": 49990,
+      "armazon": "Urban Black",
+      "cristal": "Monofocal",
+      "material_filtros": "BlueCut",
+      "receta": "Lejos",
+      "esf": "-0.50",
+      "cil": "-0.25",
+      "eje": "170",
+      "dp": "62"
+    },
+    {
+      "descripcion": "Filtro extra",
+      "cantidad": 1,
+      "precio_unitario": 35000,
+      "armazon": "Urban Black",
+      "cristal": "Monofocal",
+      "material_filtros": "BlueCut + UV",
+      "receta": "Lejos",
+      "esf": "-0.50",
+      "cil": "-0.25",
+      "eje": "170",
+      "dp": "62"
+    }
+  ]
+}

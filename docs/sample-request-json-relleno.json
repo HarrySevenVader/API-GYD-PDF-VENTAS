@@ -1,0 +1,48 @@
+{
+  "id_venta": "VENTA-JSON-001",
+  "output_filename": "documento_json_relleno.pdf",
+  "orden_visual": "002205",
+  "fecha_venta": "16/04/2026",
+  "metodo_entrega": "Bluexpress (pagado)",
+  "ID_Cliente": "CL-100",
+  "nombre": "Caterine Macarena Pasten Yanez",
+  "rut": "15575195-9",
+  "telefono": "992179237",
+  "calle_nro": "Las brisas 263 parte alta coquimbo",
+  "Region": "COQUIMBO",
+  "Comuna": "COQUIMBO",
+  "contacto_despacho": "Caterine Macarena Pasten Yanez",
+  "rut_despacho": "15575195-9",
+  "telef_despacho": "992179237",
+  "email_despacho": "caterinepasten@gmail.com",
+  "observaciones": "Cliente confirma entrega en domicilio",
+  "total_final": "66280",
+  "items": [
+    {
+      "descripcion": "Sobrelente 95655",
+      "cantidad": 1,
+      "precio_unitario": 33140,
+      "armazon": "Sobrelente 95655",
+      "cristal": "Monofocal",
+      "material_filtros": "Organico / Filtro UV , Antireflejo",
+      "receta": "Lejos",
+      "esf": "-1.25",
+      "cil": "-1.00",
+      "eje": "015",
+      "dp": "65"
+    },
+    {
+      "descripcion": "Sobrelente 7500",
+      "cantidad": 1,
+      "precio_unitario": 33140,
+      "armazon": "Sobrelente 7500",
+      "cristal": "Monofocal",
+      "material_filtros": "Organico / Filtro UV , Antireflejo",
+      "receta": "Lejos",
+      "esf": "0.00",
+      "cil": "-1.25",
+      "eje": "020",
+      "dp": "64"
+    }
+  ]
+}
