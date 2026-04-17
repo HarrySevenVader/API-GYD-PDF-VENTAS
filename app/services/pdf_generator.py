@@ -57,11 +57,23 @@ def _normalize_key(key: str) -> str:
 
 def _build_lookup(*sources: dict[str, Any]) -> dict[str, Any]:
     lookup: dict[str, Any] = {}
-    for source in sources:
+
+    def ingest(source: dict[str, Any]) -> None:
         for key, value in source.items():
             normalized = _normalize_key(key)
+
+            if isinstance(value, dict):
+                if normalized and normalized not in lookup:
+                    lookup[normalized] = value
+                ingest(value)
+                continue
+
             if normalized and normalized not in lookup and value not in (None, ""):
                 lookup[normalized] = value
+
+    for source in sources:
+        ingest(source)
+
     return lookup
 
 
@@ -76,6 +88,18 @@ def _lookup_value(lookup: dict[str, Any], *keys: str) -> Any:
 def _to_text(value: Any, default: str = "") -> str:
     if value is None:
         return default
+
+    if isinstance(value, (list, tuple, set)):
+        cleaned = [str(item).strip() for item in value if str(item).strip()]
+        return ", ".join(cleaned) if cleaned else default
+
+    if isinstance(value, dict):
+        if "nombre" in value:
+            named_value = str(value["nombre"]).strip()
+            return named_value if named_value else default
+        cleaned_dict = [str(item).strip() for item in value.values() if str(item).strip()]
+        return ", ".join(cleaned_dict) if cleaned_dict else default
+
     text = str(value).strip()
     return text if text else default
 
@@ -159,45 +183,89 @@ def _load_context(payload: PdfGenerationRequest) -> dict[str, str]:
     context = {
         "orden_visual": _to_text(
             payload.orden_visual
-            or _lookup_value(lookup, "orden_visual", "id_orden_visual", "order_visual")
+            or _lookup_value(
+                lookup,
+                "orden_visual",
+                "id_orden_visual",
+                "order_visual",
+                "Orden_Visual",
+                "Orden",
+            )
         ),
         "fecha_venta": _to_text(
             payload.fecha_venta
-            or _lookup_value(lookup, "fecha_venta", "fecha", "created_at")
+            or _lookup_value(lookup, "fecha_venta", "Fecha_Venta", "fecha", "created_at")
             or (payload.created_at.strftime("%d-%m-%Y") if payload.created_at else "")
         ),
         "metodo_entrega": _to_text(
             payload.metodo_entrega
-            or _lookup_value(lookup, "metodo_entrega", "tipo_entrega", "delivery_method")
+            or _lookup_value(
+                lookup,
+                "metodo_entrega",
+                "Metodo_Entrega",
+                "tipo_entrega",
+                "delivery_method",
+            )
         ),
         "cliente_nombre": _to_text(
-            client.nombre if client else _lookup_value(lookup, "nombre", "cliente_nombre")
+            client.nombre
+            if client and client.nombre
+            else _lookup_value(lookup, "Cliente", "nombre", "cliente_nombre")
         ),
         "cliente_rut": _to_text(
-            client.rut if client else _lookup_value(lookup, "rut", "cliente_rut")
+            client.rut
+            if client and client.rut
+            else _lookup_value(lookup, "rut", "cliente_rut", "Cliente_RUT")
         ),
         "cliente_fono": _to_text(
-            client.telefono if client else _lookup_value(lookup, "telefono", "cliente_fono")
+            client.telefono
+            if client and client.telefono
+            else _lookup_value(lookup, "telefono", "cliente_fono", "Cliente_Telefono")
         ),
         "cliente_direccion": _to_text(
-            client.calle_nro if client else _lookup_value(lookup, "calle_nro", "direccion")
+            client.calle_nro
+            if client and client.calle_nro
+            else _lookup_value(lookup, "calle_nro", "direccion", "Cliente_Direccion")
         ),
         "cliente_region_comuna": _to_text(
             f"{client.region}, {client.comuna}"
             if client and (client.region or client.comuna)
-            else _lookup_value(lookup, "region_comuna", "comuna_region")
+            else _lookup_value(
+                lookup,
+                "region_comuna",
+                "comuna_region",
+                "Comuna",
+                "Region",
+                "Cliente_Comuna",
+                "Cliente_Region",
+            )
         ),
         "observaciones": _to_text(
             payload.observaciones
-            or _lookup_value(lookup, "observaciones", "obs", "notas")
+            or _lookup_value(lookup, "observaciones", "Observaciones", "obs", "notas")
             or payload.notes
         ),
-        "armazon": _to_text(_lookup_value(lookup, "armazon", "marco")),
-        "cristal": _to_text(_lookup_value(lookup, "cristal", "tipo_cristal")),
+        "armazon": _to_text(_lookup_value(lookup, "armazon", "marco", "Producto")),
+        "cristal": _to_text(_lookup_value(lookup, "cristal", "tipo_cristal", "Tipo_Cristal")),
         "material_filtros": _to_text(
-            _lookup_value(lookup, "material_filtros", "material", "filtro", "filtros")
+            _lookup_value(
+                lookup,
+                "material_filtros",
+                "material",
+                "filtro",
+                "filtros",
+                "Filtro_Cristal",
+            )
         ),
-        "receta": _to_text(_lookup_value(lookup, "receta", "receta_aplicada")),
+        "receta": _to_text(
+            _lookup_value(
+                lookup,
+                "receta",
+                "receta_aplicada",
+                "Receta_Aplicada",
+                "Distancia_Focal",
+            )
+        ),
         "esf": _to_text(_lookup_value(lookup, "esf", "od_esf", "oi_esf")),
         "cil": _to_text(_lookup_value(lookup, "cil", "od_cil", "oi_cil")),
         "eje": _to_text(_lookup_value(lookup, "eje", "od_eje", "oi_eje")),
@@ -205,7 +273,15 @@ def _load_context(payload: PdfGenerationRequest) -> dict[str, str]:
         "total_final": _format_currency(
             payload.total_final
             if payload.total_final not in (None, "")
-            else _lookup_value(lookup, "total_final", "total", "monto_total") or items_total,
+            else _lookup_value(
+                lookup,
+                "total_final",
+                "Total_Final",
+                "total",
+                "monto_total",
+                "Total",
+            )
+            or items_total,
             default="",
         ),
         "desp_nombre": _to_text(
@@ -237,22 +313,65 @@ def _load_context(payload: PdfGenerationRequest) -> dict[str, str]:
 
 def _build_item_row(item_data: dict[str, Any], context: dict[str, str]) -> dict[str, str]:
     item_lookup = _build_lookup(item_data)
+
+    product_label = _to_text(_lookup_value(item_lookup, "Producto", "producto"))
+    variation_label = _to_text(
+        _lookup_value(item_lookup, "Variacion_Producto", "variacion_producto")
+    )
+
+    armazon_base = _to_text(_lookup_value(item_lookup, "armazon", "marco"))
+    if not armazon_base:
+        armazon_parts = [part for part in [product_label, variation_label] if part]
+        armazon_base = " - ".join(armazon_parts)
+
+    distancia_focal = _to_text(
+        _lookup_value(item_lookup, "Distancia_Focal", "distancia_focal", "distanciafocal")
+    )
+    tipo_cristal = _to_text(_lookup_value(item_lookup, "Tipo_Cristal", "tipo_cristal", "cristal"))
+    filtro_cristal = _to_text(
+        _lookup_value(item_lookup, "Filtro_Cristal", "filtro_cristal", "material_filtros", "filtro")
+    )
+
+    receta_aplicada = _to_text(_lookup_value(item_lookup, "Receta_Aplicada", "receta_aplicada"))
+    receta_value = receta_aplicada or distancia_focal
+
+    od_esf = _to_text(_lookup_value(item_lookup, "OD_Esf", "od_esf"))
+    oi_esf = _to_text(_lookup_value(item_lookup, "OI_Esf", "oi_esf"))
+    od_cil = _to_text(_lookup_value(item_lookup, "OD_Cil", "od_cil"))
+    oi_cil = _to_text(_lookup_value(item_lookup, "OI_Cil", "oi_cil"))
+    od_eje = _to_text(_lookup_value(item_lookup, "OD_Eje", "od_eje"))
+    oi_eje = _to_text(_lookup_value(item_lookup, "OI_Eje", "oi_eje"))
+
+    esf_value = _to_text(_lookup_value(item_lookup, "esf"))
+    cil_value = _to_text(_lookup_value(item_lookup, "cil"))
+    eje_value = _to_text(_lookup_value(item_lookup, "eje"))
+
+    def od_oi_pair(od_value: str, oi_value: str) -> str:
+        pair_parts = []
+        if od_value:
+            pair_parts.append(f"OD {od_value}")
+        if oi_value:
+            pair_parts.append(f"OI {oi_value}")
+        return " / ".join(pair_parts)
+
+    if od_esf or oi_esf:
+        esf_value = od_oi_pair(od_esf, oi_esf)
+    if od_cil or oi_cil:
+        cil_value = od_oi_pair(od_cil, oi_cil)
+    if od_eje or oi_eje:
+        eje_value = od_oi_pair(od_eje, oi_eje)
+
+    dp_value = _to_text(_lookup_value(item_lookup, "DP", "dp", "distancia_pupilar"))
+
     return {
-        "armazon": _to_text(
-            _lookup_value(item_lookup, "armazon", "marco") or context["armazon"]
-        ),
-        "cristal": _to_text(
-            _lookup_value(item_lookup, "cristal", "tipo_cristal") or context["cristal"]
-        ),
-        "material_filtros": _to_text(
-            _lookup_value(item_lookup, "material_filtros", "material", "filtro")
-            or context["material_filtros"]
-        ),
-        "receta": _to_text(_lookup_value(item_lookup, "receta") or context["receta"]),
-        "esf": _to_text(_lookup_value(item_lookup, "esf", "od_esf", "oi_esf") or context["esf"]),
-        "cil": _to_text(_lookup_value(item_lookup, "cil", "od_cil", "oi_cil") or context["cil"]),
-        "eje": _to_text(_lookup_value(item_lookup, "eje", "od_eje", "oi_eje") or context["eje"]),
-        "dp": _to_text(_lookup_value(item_lookup, "dp", "distancia_pupilar") or context["dp"]),
+        "armazon": armazon_base or context["armazon"],
+        "cristal": tipo_cristal or context["cristal"],
+        "material_filtros": filtro_cristal or context["material_filtros"],
+        "receta": receta_value or context["receta"],
+        "esf": esf_value or context["esf"],
+        "cil": cil_value or context["cil"],
+        "eje": eje_value or context["eje"],
+        "dp": dp_value or context["dp"],
     }
 
 
